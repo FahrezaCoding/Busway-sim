@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Supir TransJakarta 3D</title>
+<meta name="claude:search" content="Game 3D mengemudi bus: pemain menjadi supir TransJakarta di Koridor 1, berhenti di halte, mengangkut penumpang, dan mematuhi lampu merah. Bisa dimainkan dengan tombol sentuh atau keyboard. Game penggemar, simulator bus sederhana.">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 48%,rgba(6,10,22,.78));z-index:2}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.04;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.hud{position:fixed;text-shadow:0 1px 4px #000c;pointer-events:none;font-variant-numeric:tabular-nums}
+.lbl{font-size:10px;letter-spacing:.12em;font-weight:700;opacity:.75}
+#tl{left:12px;top:10px;width:200px}
+.row{display:flex;align-items:center;gap:8px;margin:3px 0}
+.badge{width:26px;height:26px;border-radius:50%;background:#e53935;border:2px solid #fff;display:grid;place-items:center;font-weight:900;font-size:13px;flex:none}
+#next{font-size:17px;font-weight:800;line-height:1.1;text-transform:uppercase}
+#dist{font-size:12px;font-weight:700;color:#8fe3ff}
+#prog{display:flex;gap:3px;margin-top:4px}#prog i{height:4px;flex:1;border-radius:2px;background:#ffffff40}#prog i.ok{background:#2ee06a}#prog i.now{background:#ffc400}
+#nthw{font-size:10px;opacity:.75;margin-top:3px}
+#tr{right:12px;top:10px;text-align:right;width:150px;font-size:11px;font-weight:700}
+#tr .big{font-size:28px;font-weight:900;color:#47f08c;line-height:1}
+#tr .bar{height:5px;border-radius:3px;background:#ffffff33;margin:4px 0;overflow:hidden}#cbar{display:block;height:100%;background:linear-gradient(90deg,#29b6f6,#5ef0d0);margin-left:auto}
+#map{position:fixed;left:12px;top:92px;width:80px;height:80px;border:2px solid #35c5ff;border-radius:14px;box-shadow:0 4px 14px #0009,inset 0 0 12px #000}
+#park{position:fixed;left:100px;top:92px;width:150px;display:none;font-size:11px;background:#0a1430cc;border:1px solid #ffffff26;border-radius:12px;padding:8px 10px}
+#park i{display:block;height:6px;border-radius:4px;margin:2px 0 5px;transition:width .1s}
+#mirror{position:fixed;right:64px;top:92px;width:clamp(120px,21vw,230px);aspect-ratio:4/3;border:5px solid #100d17;border-radius:22px 22px 30px 30px;display:none;pointer-events:none;box-shadow:0 0 0 1px #ffffff30,0 6px 16px #000a}
+#lamp{position:fixed;left:50%;top:10px;transform:translateX(-50%);padding:5px 14px;border-radius:20px;font-weight:800;font-size:12px;display:none;white-space:nowrap;border:1px solid #fff6;box-shadow:0 4px 12px #0008}
+#msg{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);width:min(92vw,520px);text-align:center;opacity:0;transition:opacity .25s;pointer-events:none;text-shadow:0 2px 3px #000,0 0 12px #000}
+#msg b{display:block;font-size:19px;font-weight:900}#msg u{display:block;text-decoration:none;color:#fff;font-size:12px;font-weight:600;margin-top:3px}
+button{font:inherit;color:#fff;border:1.5px solid #ffffff55;background:linear-gradient(160deg,#27395ecc,#0a1228dd);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:10px;letter-spacing:.06em;touch-action:none;cursor:pointer;box-shadow:0 4px 12px #0007,inset 0 1px 0 #ffffff30}
+button svg{width:52%;height:52%;pointer-events:none}
+.s{position:fixed;width:42px;height:42px;border-radius:50%}.s svg{width:22px;height:22px}
+.act{background:linear-gradient(160deg,#c59a1e,#6d5208)!important;border-color:#ffe07a}
+.off{opacity:.45}
+#cam{right:10px;top:96px}#pause{right:10px;top:144px}#mute{right:10px;top:192px}
+#lampbtn{right:196px;bottom:calc(70px + env(safe-area-inset-bottom))}#wipe{right:196px;bottom:calc(118px + env(safe-area-inset-bottom))}
+.pedal{position:fixed;width:66px;border-radius:18px;bottom:calc(14px + env(safe-area-inset-bottom))}
+.pedal svg{width:38px;height:44px}
+#gas{right:10px;height:106px}#rem{right:84px;height:88px}
+#gas.on{background:linear-gradient(160deg,#2fbf6a,#0d6b35);border-color:#9dffc4;transform:scale(.96)}
+#rem.on{background:linear-gradient(160deg,#ff5a5a,#8d1420);border-color:#ffb3b3;transform:scale(.96)}
+#door{position:fixed;width:56px;height:56px;border-radius:50%;right:10px;bottom:calc(132px + env(safe-area-inset-bottom))}
+#door.ready{background:linear-gradient(160deg,#35d873,#0f7a3a);border-color:#fff;animation:pl .7s infinite alternate}
+@keyframes pl{to{transform:scale(1.14);box-shadow:0 0 22px #35d873}}
+#gauge{position:fixed;right:76px;bottom:calc(110px + env(safe-area-inset-bottom));width:112px;height:112px;pointer-events:none;filter:drop-shadow(0 5px 10px #0009)}
+#sw{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));width:clamp(132px,37vmin,188px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;filter:drop-shadow(0 6px 12px #000a)}
+#swi{width:100%;height:100%;display:block;pointer-events:none}
+#horn{position:fixed;width:52px;height:52px;border-radius:50%;left:calc(clamp(132px,37vmin,188px) + 20px);bottom:calc(14px + env(safe-area-inset-bottom))}
+@media(max-height:430px){
+ #gauge{right:160px;bottom:8px;width:104px;height:104px}
+ #lampbtn{right:274px;bottom:14px}#wipe{right:274px;bottom:62px}
+ #cam{right:10px;top:100px}#pause{right:58px;top:100px}#mute{right:106px;top:100px}
+ #mirror{right:170px;top:74px}
+ #door{bottom:128px}
+}
+@media(orientation:portrait){
+ #cam{right:10px;top:92px}#pause{right:58px;top:92px}#mute{right:106px;top:92px}
+ #mirror{right:8px;top:176px}
+ #horn{left:14px;bottom:calc(176px + env(safe-area-inset-bottom))}
+ #lampbtn{right:196px;bottom:calc(14px + env(safe-area-inset-bottom));display:none}#wipe{display:none}
+}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:flex-start;background:linear-gradient(90deg,#070d22ee,#070d22aa 55%,transparent);padding:16px;z-index:5}
+#box{max-width:390px;width:100%;max-height:100%;overflow:auto;text-align:left;padding:4px 6px}
+.hero{width:54px;height:54px;color:#35c5ff}
+.stripes{height:6px;width:150px;margin:6px 0 10px;background:linear-gradient(115deg,#35c5ff 0 33%,transparent 33% 37%,#1668b8 37% 66%,transparent 66% 70%,#e53935 70%)}
+#box h1{font-size:26px;font-weight:900;font-style:italic;line-height:1.05}
+#info{font-size:12.5px;line-height:1.55;margin:4px 0 12px;color:#dbe6ff}
+#start{padding:12px 34px;border-radius:30px;font-size:15px;background:linear-gradient(160deg,#2fa8ff,#1456c8);border-color:#aee0ff}
+small{display:block;opacity:.55;margin-top:8px;font-size:10px}
+body.m>.hud,body.m>button,body.m>#map,body.m>#sw,body.m>#gauge,body.m>#park,body.m>#lamp,body.m>#msg{visibility:hidden}
+
+#menu{display:block;padding:0;background:linear-gradient(90deg,#0a1024b0,transparent 45%)}
+#menu header{display:flex;gap:4px;align-items:center;font:italic 900 19px system-ui;background:#0c1c3fee;padding:9px 34px 9px 14px;width:max-content;clip-path:polygon(0 0,100% 0,92% 100%,0 100%)}
+#menu header i{width:6px;height:18px;background:#35c5ff;transform:skewX(-22deg)}
+#menu nav{position:absolute;left:12px;top:52px;display:flex;flex-direction:column;gap:5px}
+#menu nav button{width:158px;height:33px;border-radius:9px;align-items:flex-start;padding:0 14px;font-size:12px;background:#10234acc;border-color:#ffffff22}
+#menu nav button.on,#start{background:linear-gradient(#ffd84d,#f0ac12)!important;color:#14213f;border-color:#ffe89a}
+#box{position:absolute;left:184px;top:52px;width:230px;background:#0c1c3fc8;border-radius:12px;padding:10px 12px}
+#box h1{font-size:18px}#info{margin:4px 0 0}
+#start{position:absolute;left:12px;bottom:26px;width:158px;height:44px;border-radius:10px;font-size:19px;font-weight:900}
+#menu small{position:absolute;left:12px;bottom:7px}
+#lvl{position:absolute;right:14px;bottom:18px;width:178px;background:#0c1c3fdd;border:1px solid #ffffff30;border-radius:12px;padding:10px 12px;font-size:11px}
+#lvl b{font-size:14px}#lvl em{float:right;color:#ffd84d;font-weight:900;font-style:normal}#lvl div{margin-top:6px}
+@media(max-width:600px){#box{left:12px;top:246px}#lvl{bottom:82px}}
+#score::after{content:' PTS';font-size:11px}
+#vig{opacity:.6}
+</style><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,500;0,700;0,900;1,900&family=Doto:wght@800&display=swap" media="print" onload="this.media=\'all\'">
+<style>
+html,body,button{font-family:Barlow,system-ui,sans-serif}
+#grain{display:none}
+#tl,#tr{background:#08142ee0;border-radius:10px;padding:7px 10px;text-shadow:none}
+#tl{width:212px;border-top:4px solid #e53935}#tr{width:164px;border-top:4px solid #35c5ff}
+.lbl{letter-spacing:0;text-transform:none;font-size:11px}#tl>.lbl{font-size:0}#tl>.lbl::after{content:'Halte berikutnya';font-size:11px}
+#next{text-transform:none;font-size:18px}#map{top:108px}#park{top:108px}
+#tr{width:188px;padding:5px 10px}#tr .big{font-size:24px}#mirror{top:116px}#cam{top:116px}#pause{top:164px}#mute{top:212px}
+@media(max-height:430px){#cam,#pause,#mute{top:116px}#mirror{top:90px}}
+#pa{display:none;position:fixed;left:50%;top:44px;transform:translateX(-50%);width:clamp(230px,calc(100vw - 470px),420px);flex-direction:row;justify-content:flex-start;gap:8px;padding:7px 10px 10px;background:#050505;border:3px solid #2b2f38;border-radius:8px;overflow:hidden;z-index:4;letter-spacing:0;box-shadow:0 8px 20px #000a}
+#pa.on{display:flex}body.m #pa{display:none}
+#palang{background:#ffb000;color:#111;border-radius:4px;padding:1px 6px;font-size:12px;font-weight:900}
+#patxt{font:800 17px Doto,monospace;color:#ffb000;text-shadow:0 0 8px #ff9500aa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pabar{position:absolute;left:0;bottom:0;height:3px;background:#ffb000}
+#lang{position:absolute;right:14px;bottom:104px;width:236px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0c1c3fee;border-radius:12px;padding:8px;font-size:12px}
+#lang span{grid-column:1/-1;font-weight:700}#lang button{height:32px;border-radius:8px;letter-spacing:0;font-size:11px}
+#lang button[aria-pressed=true]{background:#ffd84d;color:#14213f}
+#menu nav button{letter-spacing:0;font-size:13px;border-left:4px solid #35c5ff}
+@media(orientation:portrait){#pa{top:auto;bottom:250px;width:86vw}#map,#park{top:112px}}
+@media(max-width:600px){#lang{left:12px;right:auto;bottom:154px}#box{top:246px;max-height:90px}}
+#board{display:none;position:fixed;left:50%;top:64%;transform:translateX(-50%);background:#08142ee6;border-bottom:4px solid #2ee06a;border-radius:10px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap;z-index:4}
+#time{position:absolute;right:14px;bottom:104px;width:236px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#0c1c3fee;border-radius:12px;padding:8px;font-size:12px}
+#time span{grid-column:1/-1;font-weight:700}#time button{height:32px;border-radius:8px;letter-spacing:0;font-size:11px}
+#time button[aria-pressed=true]{background:#ffd84d;color:#14213f}
+#time{bottom:196px}
+@media(max-width:600px){#time{left:12px;right:auto;bottom:246px}}
+#rev{display:none;position:fixed;border-radius:50%;background:#08142ee6;border:2px solid #3d5f9a;color:#fff;font:900 18px Barlow,sans-serif;padding:0;z-index:5;touch-action:none}#rev[aria-pressed=true]{background:#ffd84d;color:#14213f;border-color:#fff}
+@media(orientation:landscape){
+#mirror{left:auto!important;right:8px!important;top:112px!important;width:clamp(76px,11vw,108px)!important;height:clamp(90px,calc(100vh - 330px),170px)!important;border:0!important;border-radius:14px 14px 22px 22px!important;box-shadow:0 0 0 6px #15171d,0 0 0 8px #3a3f4b,0 8px 18px #000a!important}
+#mirror::before{content:"";position:absolute;left:58%;top:-16px;width:9px;height:12px;background:#15171d;border-radius:4px}
+#cam,#pause,#mute{right:calc(clamp(76px,11vw,108px) + 24px)!important}#cam{top:112px!important}#pause{top:160px!important}#mute{top:208px!important}}
+</style></head><body class="m">
+<canvas id="c"></canvas><div id="vig"></div><div id="grain"></div>
+<div class="hud" id="tl"><div class="lbl">HALTE BERIKUTNYA</div><div class="row"><span class="badge">1</span><span><div id="next">Blok M</div><div id="dist">0 m</div></span></div><div id="prog"></div><div id="nthw">Halte <span id="nth">1 / 10</span></div></div>
+<div class="hud" id="tr"><div>TABRAKAN <span id="hits">0</span> · <span id="clock">00:00</span></div><div class="big" id="score">0</div><div class="lbl">POIN · NYAMAN <span id="comfort">100%</span></div><div class="bar"><i id="cbar"></i></div><div>Penumpang <span id="pax">0</span> · <span id="money">Rp0</span></div></div>
+<canvas id="map" width="120" height="120"></canvas>
+<div id="park">Titik henti <b id="pd"></b><i id="bd"></i>Celah halte <b id="pg"></b><i id="bg"></i></div>
+<div id="mirror"></div><div id="lamp"></div><div id="board"></div><button id="rev" aria-label="Gigi mundur">R</button><button id="pa" title="Ketuk untuk melewati"><span id="palang">ID</span><span id="patxt"></span><i id="pabar"></i></button><div id="msg"></div>
+<canvas id="gauge" width="200" height="200"></canvas>
+<button class="s" id="cam" aria-label="Ganti kamera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button><button class="s" id="pause" aria-label="Jeda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M9 5v14M15 5v14" stroke-width="3"/></svg></button><button class="s" id="mute" aria-label="Suara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M4 10v4h4l5 4V6l-5 4z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg></button>
+<button class="s act" id="lampbtn" aria-label="Lampu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M13 6c5 0 7 3 7 6s-2 6-7 6z"/><path d="M9 7H3M9 12H3M9 17H3"/></svg></button><button class="s" id="wipe" aria-label="Wiper"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 10c5-5 13-5 18 0l-6 7H9z"/><path d="M12 17L8 8"/></svg></button>
+<div id="sw" aria-label="Setir"><svg id="swi" viewBox="0 0 100 100"><defs><radialGradient id="rg" cx="50%" cy="50%" r="50%"><stop offset="78%" stop-color="#1d222d"/><stop offset="88%" stop-color="#8b93a5"/><stop offset="100%" stop-color="#262c39"/></radialGradient></defs>
+<circle cx="50" cy="50" r="43" fill="none" stroke="url(#rg)" stroke-width="11"/><path d="M11 43Q30 40 40 41H60Q70 40 89 43L88 57Q70 55 61 63L56 90H44L39 63Q30 55 12 57Z" fill="#4a5264" stroke="#aab2c4" stroke-width="1"/>
+<rect x="37" y="40" width="26" height="22" rx="7" fill="#232936" stroke="#aab2c4" stroke-width="1.2"/><path d="M43 55l4-9h4l-4 9zM50 55l4-9h4l-4 9z" fill="#35c5ff"/><circle cx="24" cy="50" r="2.2" fill="#8fd6ff"/><circle cx="31" cy="50" r="2.2" fill="#8fd6ff"/><circle cx="69" cy="50" r="2.2" fill="#8fd6ff"/><circle cx="76" cy="50" r="2.2" fill="#8fd6ff"/><rect x="47" y="2" width="6" height="9" rx="1.5" fill="#e53935"/></svg></div>
+<button id="horn" aria-label="Klakson"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><path d="M3 10v4h4l9 5V5l-9 5z"/><path d="M19 9l2-1M19 12h3M19 15l2 1"/></svg></button>
+<button class="pedal" id="rem" aria-label="Rem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><rect x="3" y="7" width="18" height="11" rx="3"/><path d="M7 10v5M12 10v5M17 10v5"/></svg>REM</button><button class="pedal" id="gas" aria-label="Gas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><rect x="7" y="2" width="10" height="20" rx="3"/><path d="M10 7h4M10 11h4M10 15h4M10 19h4"/></svg>GAS</button>
+<button id="door" aria-label="Pintu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7 7h3v5H7zM14 7h3v5h-3z"/></svg></button>
+<div id="menu"><header><i></i><i></i><i></i> Supir Busway</header>
+<nav><button data-t="depo" class="on">Depo Bus</button><button data-t="rank">Papan Peringkat</button><button data-t="ctl">Kontrol</button><button data-t="set">Pengaturan</button><button data-t="about">Tentang</button></nav>
+<div id="box"><h1 id="title">Koridor 1</h1><div id="info">Blok M → Kota · 19 halte<br>Berhenti di garis hijau, merapat ke kanan, lalu buka pintu.</div></div>
+<div id="time" role="group" aria-label="Suasana"><span>Suasana</span><button data-t="siang">Siang</button><button data-t="senja">Senja</button><button data-t="malam">Malam</button></div><div id="lang" role="group" aria-label="Bahasa pengumuman"><span>Bahasa pengumuman</span><button data-l="id">Indonesia</button><button data-l="en">English</button><button data-l="both">Keduanya</button></div><div id="lvl"><b>🛡️ LEVEL <span id="lv">1</span></b><div>SKOR TERBAIK<em id="best">0 PTS</em></div></div>
+<button id="start">Mulai</button><small>Game penggemar, bukan produk resmi Transjakarta. Model (Sketchfab, CC BY 4.0, diubah): bus anhtu14072004, halte gregorius.pragnya.db, mobil Han66st.</small></div>
+<script src="lib1.js"></script>
+<script src="lib2.js"></script>
+<script src="game.js"></script>
+<script src="boot.js"></script>
+</body></html>
